@@ -59,6 +59,26 @@ class PicnicProgressStore {
     await prefs.remove('picnic.board');
   }
 
+  /// True once the player pressed Continue on the first-launch age gate.
+  Future<bool> hasAnsweredAgeGate() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool('picnic.ageGateAnswered') ?? false;
+  }
+
+  /// The recorded "I am 16 or older" answer, or null before the gate.
+  Future<bool?> isSixteenOrOlder() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!(prefs.getBool('picnic.ageGateAnswered') ?? false)) return null;
+    return prefs.getBool('picnic.age16OrOlder') ?? true;
+  }
+
+  /// Records the age-gate checkbox. Unchecked is stored as not 16 or older.
+  Future<void> saveAgeAnswer({required bool sixteenOrOlder}) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('picnic.age16OrOlder', sixteenOrOlder);
+    await prefs.setBool('picnic.ageGateAnswered', true);
+  }
+
   Future<void> setThemeOwned(bool value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('picnic.themeOwned', value);

@@ -31,48 +31,14 @@ class PicnicPairsApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFE85D4C)),
         useMaterial3: true,
       ),
-      home: const PicnicStartScreen(),
+      home: AgeGateGate(
+        loadAnswered: () => PicnicProgressStore().hasAnsweredAgeGate(),
+        saveAnswer: (sixteenOrOlder) =>
+            PicnicProgressStore().saveAgeAnswer(sixteenOrOlder: sixteenOrOlder),
+        child: const PicnicStartScreen(),
+      ),
     );
   }
-}
-
-/// Grown-up check used before any purchase or parent setting.
-Future<bool> showParentalGate(BuildContext context) async {
-  final controller = TextEditingController();
-  final passed = await showDialog<bool>(
-    context: context,
-    barrierDismissible: false,
-    builder: (context) {
-      return AlertDialog(
-        title: const Text('Ask a grown-up'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('To continue, a grown-up should answer: what is 7 + 5?'),
-            TextField(
-              controller: controller,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Answer'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(context, controller.text.trim() == '12');
-            },
-            child: const Text('Continue'),
-          ),
-        ],
-      );
-    },
-  );
-  controller.dispose();
-  return passed ?? false;
 }
 
 class PicnicStartScreen extends StatefulWidget {
@@ -100,8 +66,6 @@ class _PicnicStartScreenState extends State<PicnicStartScreen> {
   }
 
   Future<void> _buyTheme() async {
-    final allowed = await showParentalGate(context);
-    if (!allowed || !mounted) return;
     final bought = await _shop.buy(
       context,
       const StoreProduct(
@@ -115,9 +79,7 @@ class _PicnicStartScreenState extends State<PicnicStartScreen> {
     await _reload();
   }
 
-  Future<void> _parentSettings() async {
-    final allowed = await showParentalGate(context);
-    if (!allowed || !mounted) return;
+  Future<void> _adSettings() async {
     final progress = _progress;
     if (progress == null) return;
     var ads = progress.adsEnabled;
@@ -127,12 +89,12 @@ class _PicnicStartScreenState extends State<PicnicStartScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              title: const Text('Parent settings'),
+              title: const Text('Ad settings'),
               content: SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Allow test ads'),
                 subtitle: const Text(
-                  'Off by default. The peek placement stays hidden unless a grown-up turns this on.',
+                  'Off by default. The peek placement stays hidden unless this is turned on.',
                 ),
                 value: ads,
                 onChanged: (value) => setDialogState(() => ads = value),
@@ -206,7 +168,9 @@ class _PicnicStartScreenState extends State<PicnicStartScreen> {
                             child: Text(
                               'Best level-one picnic: ${progress?.bestMoves ?? '-'} moves.',
                               textAlign: TextAlign.center,
-                              style: const TextStyle(fontWeight: FontWeight.w600),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         if (progress?.themeOwned == true)
@@ -214,7 +178,8 @@ class _PicnicStartScreenState extends State<PicnicStartScreen> {
                             contentPadding: EdgeInsets.zero,
                             title: const Text('Use orchard theme'),
                             value: _orchard,
-                            onChanged: (value) => setState(() => _orchard = value),
+                            onChanged: (value) =>
+                                setState(() => _orchard = value),
                           ),
                         FilledButton(
                           onPressed: progress == null
@@ -243,8 +208,8 @@ class _PicnicStartScreenState extends State<PicnicStartScreen> {
                           child: const Text('Test purchase: \$2.99 theme pack'),
                         ),
                         TextButton(
-                          onPressed: _parentSettings,
-                          child: const Text('Parent settings'),
+                          onPressed: _adSettings,
+                          child: const Text('Ad settings'),
                         ),
                         const Text(
                           'No tracking and no data collection. Test purchases stay on this device.',
@@ -330,7 +295,7 @@ class _PicnicPlayScreenState extends State<PicnicPlayScreen> {
   }
 
   Future<void> _peek() async {
-    // Ads stay unavailable unless a parent enabled them.
+    // Ads stay unavailable unless they were enabled in Ad settings.
     if (!widget.progress.adsEnabled) return;
     final earned = await _ads.showRewarded(
       context,
@@ -390,12 +355,13 @@ class _PicnicPlayScreenState extends State<PicnicPlayScreen> {
                   child: GridView.builder(
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: _board.cards.length,
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                      childAspectRatio: 0.92,
-                    ),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: 0.92,
+                        ),
                     itemBuilder: (context, index) {
                       return PicnicCardView(
                         card: _board.cards[index],
@@ -445,7 +411,10 @@ class PicnicWinScreen extends StatelessWidget {
                     child: Text(
                       'All picnic pairs are found',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ),
